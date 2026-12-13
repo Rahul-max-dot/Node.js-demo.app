@@ -1,17 +1,21 @@
+
+# Use Node.js base image
 FROM node:24-alpine
 
+# Set working directory
 WORKDIR /app
 
+# Copy package files
 COPY package*.json ./
-RUN npm ci --omit=dev
 
+# Install dependencies (works without package-lock.json)
+RUN npm install --omit=dev
+
+# Copy application source code
 COPY src ./src
 
-USER node
+# Expose application port if your app uses 3000
 EXPOSE 3000
 
-HEALTHCHECK --interval=30s --timeout=3s \
-  CMD wget -qO- http://localhost:3000/health || exit 1
-
+# Start application using package.json start script
 CMD ["npm", "start"]
-
