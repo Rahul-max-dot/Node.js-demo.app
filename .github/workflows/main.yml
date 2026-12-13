@@ -1,59 +1,45 @@
-name: CI-CD
+
+name: Node.js CI Pipeline
 
 on:
   push:
-    branches: [ main ]
-  pull_request:
-    branches: [ main ]
+    branches:
+      - master
 
-env:
-  REGISTRY: ghcr.io
-  IMAGE_NAME: ${{ github.repository }}
+  pull_request:
+    branches:
+      - master
 
 jobs:
-  test:
+  build:
+    name: Build and Test Node.js Application
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
+      # 1. Checkout GitHub repository
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
+      # 2. Install Node.js
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
-          node-version: 20
-          cache: npm
+          node-version: '20'
 
-      - run: npm ci
-      - run: npm test
+      # 3. Verify Node.js and npm
+      - name: Check Node.js Version
+        run: |
+          node --version
+          npm --version
 
-  docker:
-    needs: test
-    if: github.event_name == 'push'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
-    steps:
-      - uses: actions/checkout@v4
+      # 4. Install dependencies
+      - name: Install Dependencies
+        run: npm install
 
-      - name: Log in to GHCR
-        uses: docker/login-action@v3
-        with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+      # 5. Build application (if build script exists)
+      - name: Build Application
+        run: npm run build --if-present
 
-      - name: Extract image metadata
-        id: meta
-        uses: docker/metadata-action@v5
-        with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
-          tags: |
-            type=sha
-            type=raw,value=latest
-
-      - name: Build and push
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
+      # 6. Run tests (if test script exists)
+      - name: Run Tests
+        run: npm test --if-present
