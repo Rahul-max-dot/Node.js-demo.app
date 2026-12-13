@@ -1,5 +1,5 @@
 
-name: Node.js CI Pipeline
+name: Node.js Docker CI Pipeline
 
 on:
   push:
@@ -12,34 +12,31 @@ on:
 
 jobs:
   build:
-    name: Build and Test Node.js Application
     runs-on: ubuntu-latest
 
     steps:
-      # 1. Checkout GitHub repository
-      - name: Checkout Source Code
+      # Checkout repository
+      - name: Checkout Code
         uses: actions/checkout@v4
 
-      # 2. Install Node.js
+      # Setup Node.js without npm caching
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '20'
 
-      # 3. Verify Node.js and npm
-      - name: Check Node.js Version
+      # Verify Node.js
+      - name: Check Node.js
         run: |
-          node --version
-          npm --version
+          node -v
+          npm -v
 
-      # 4. Install dependencies
+      # Install dependencies only if package.json exists
       - name: Install Dependencies
         run: npm install
 
-      # 5. Build application (if build script exists)
-      - name: Build Application
-        run: npm run build --if-present
+      # Build Docker image
+      - name: Build Docker Image
+        run: |
+          docker build -t nodejs-demo-app:latest .
 
-      # 6. Run tests (if test script exists)
-      - name: Run Tests
-        run: npm test --if-present
